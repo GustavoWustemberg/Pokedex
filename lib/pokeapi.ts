@@ -240,6 +240,10 @@ const VARIETY_LABEL: [RegExp, string][] = [
   [/-alola$/, "Alola"], [/-galar$/, "Galar"], [/-hisui$/, "Hisui"], [/-paldea/, "Paldea"],
   [/-primal$/, "Primal"],
 ];
+/** Variações só estéticas (bonés e fantasias do Pikachu, formas Totem…): não entram no seletor de formas. */
+export const isCosmeticForm = (name: string) =>
+  /-(cap|cosplay|rock-star|belle|pop-star|phd|libre|starter)(-|$)|-totem/.test(name);
+
 export function varietyLabel(base: string, name: string) {
   for (const [re, l] of VARIETY_LABEL) if (re.test(name)) return l;
   const rest = name.startsWith(base + "-") ? name.slice(base.length + 1) : name;

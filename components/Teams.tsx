@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { listSprite, displayName, getTypes, damageTaken, ALL_TYPES, TYPE_LABEL, type ListItem } from "@/lib/pokeapi";
-import { TEAM_MAX, type Team } from "@/lib/teams";
+import { TEAM_MAX, buildTeamLink, type Team } from "@/lib/teams";
 import { sfx } from "@/lib/sound";
 import { useFeedback } from "./Feedback";
 import PokeLoader from "./PokeLoader";
@@ -51,7 +51,7 @@ export default function Teams({
   const nameOf = (id: number) => { const p = list.find((x) => x.id === id); return p ? displayName(p.name) : `#${id}`; };
 
   const copyLink = async (t: Team) => {
-    const url = `${location.origin}/?time=${encodeURIComponent(t.name.replace(/[:,]/g, " "))}:${t.members.join(",")}`;
+    const url = buildTeamLink(location.origin, t.name, t.members);
     try { await navigator.clipboard.writeText(url); toast("Link do time copiado"); }
     catch { toast("Não consegui copiar o link", "warn"); }
   };

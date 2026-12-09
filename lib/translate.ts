@@ -52,7 +52,7 @@ const TYPE_PT: Record<string, string> = {
   BUG: "Inseto", ROCK: "Pedra", GHOST: "Fantasma", DRAGON: "Dragão", DARK: "Sombrio", STEEL: "Aço", FAIRY: "Fada",
 };
 const TYPE_RE = new RegExp(`\\b(${Object.keys(TYPE_PT).join("|")})(-type)?\\b`, "gi");
-function preprocess(text: string): string {
+export function preprocess(text: string): string {
   return text
     // "GRASS-type" / "Grass-type" / "GRASS" (caixa alta) → nome em português
     .replace(TYPE_RE, (m, w: string, suf?: string) => (suf || w === w.toUpperCase() ? TYPE_PT[w.toUpperCase()] + (suf ?? "") : m))

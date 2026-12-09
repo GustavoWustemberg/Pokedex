@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getVarieties, getVariety, varietyLabel, type Variety } from "./pokeapi";
+import { getVarieties, getVariety, isCosmeticForm, varietyLabel, type Variety } from "./pokeapi";
 
 export type FormOpt = { name: string; url: string; label: string };
 
@@ -22,7 +22,7 @@ export function useForms(id?: number) {
       getVarieties(id).then((vs) => {
         if (!alive) return;
         const base = vs.find((v) => v.isDefault)?.name ?? "";
-        setForms(vs.filter((v) => !v.isDefault).map((v) => ({ name: v.name, url: v.url, label: varietyLabel(base, v.name) })));
+        setForms(vs.filter((v) => !v.isDefault && !isCosmeticForm(v.name)).map((v) => ({ name: v.name, url: v.url, label: varietyLabel(base, v.name) })));
       }).catch(() => {});
     }, 150); // mesma espera da seleção: não busca a cada tecla ao rolar a lista
     return () => { alive = false; clearTimeout(t); };
