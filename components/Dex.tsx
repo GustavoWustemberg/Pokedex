@@ -11,7 +11,7 @@ import { useTeams } from "@/lib/teams";
 import { useFavorites } from "@/lib/favorites";
 
 const pad = (n: number) => String(n).padStart(3, "0");
-const ROW = 56;
+const ROW = 64;
 
 export default function Dex() {
   const [list, setList] = useState<ListItem[]>([]);
@@ -167,18 +167,134 @@ export default function Dex() {
   const first = Math.max(Math.floor(scrollTop / ROW) - 6, 0);
   const last = Math.min(Math.ceil((scrollTop + vh) / ROW) + 6, filtered.length);
 
+  const filterLabel = [
+    gen >= 0 ? `Geração ${GENERATIONS[gen].n}` : "",
+    type ? TYPE_LABEL[type] : "",
+    onlyFav ? "Favoritos" : "",
+  ].filter(Boolean).join(" · ") || "Todos os Pokémon";
+
+  const dd = detail && current && detail.id === current.id ? detail : null;
+  const total = dd ? dd.stats.reduce((a, s) => a + s.value, 0) : 0;
+  const evoIds = dd ? Array.from(new Map(dd.evolutions.flat().map((e) => [e.id, e])).values()) : [];
+
   return (
     <main className="dex">
       <div className="grain" aria-hidden />
-      <aside className="rail">
-        <header className="rail-head">
-          <span className="eyebrow">Caderno de campo</span>
-          <h1>Registro de<br />Pesquisa</h1>
-          <div className="count">{list.length ? `${filtered.length} / ${list.length}` : "—"}</div>
-          <input
-            className="search" placeholder="Buscar nome ou nº" value={q}
-            onChange={(e) => onSearch(e.target.value)} aria-label="Buscar Pokémon"
-          />
+
+      <header className="hud">
+        <div className="brand">
+          <svg viewBox="0 0 32 32" aria-hidden>
+            <circle cx="16" cy="16" r="14" fill="#f8f4e8" /><path d="M2 16a14 14 0 0 1 28 0z" fill="#e9a825" />
+            <circle cx="16" cy="16" r="14" fill="none" stroke="#0f1320" strokeWidth="2" /><path d="M2 16h28" stroke="#0f1320" strokeWidth="2" />
+            <circle cx="16" cy="16" r="4.5" fill="#f8f4e8" stroke="#0f1320" strokeWidth="2" />
+          </svg>
+          Pokédex
+        </div>
+        <div className="pills">
+          <div className="pill"><i /><span>Espécies</span>{list.length || "—"}</div>
+          <div className="pill"><i /><span>Favoritos</span>{favs.size}</div>
+          <div className="pill"><i /><span>Times</span>{teams.teams.length}</div>
+        </div>
+        <div className="hud-actions">
+          <button className="hud-btn" onClick={() => { sfx.tab(); setTeamsOpen(true); }}>Times</button>
+          <button className="hud-btn" aria-pressed={sound} onClick={() => { setSound(!sound); setSoundEnabled(!sound); }}>Som: {sound ? "on" : "off"}</button>
+        </div>
+      </header>
+
+      <AnimatePresence mode="wait">
+        {current ? (
+          <motion.section
+            key={current.id} className="info" aria-label={`Informações de ${displayName(current.name)}`}
+            initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
+          >
+            <div className="banner">
+              <h2 className="ribbon name"><small>Nº {pad(current.id)}</small>{dd?.name ?? displayName(current.name)}</h2>
+              <p className="ribbon genus">{dd?.genus ?? "…"}</p>
+              <div className="types">
+                {dd?.types.map((t) => <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t] ?? t}</span>)}
+              </div>
+            </div>
+
+            <div className="info-body">
+              <figure className="frame">
+                <div className="frame-img">
+                  <motion.img
+                    alt={displayName(current.name)}
+                    src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${current.id}.png`}
+                    initial={{ scale: 0.88, rotate: -2 }} animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: "spring", stiffness: 160, damping: 14 }}
+                  />
+                </div>
+                <figcaption>Forma base</figcaption>
+              </figure>
+
+              <div className="side">
+                <div className="measures">
+                  <div className="measure" title="Peso">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 20h14l-2-11H7z" /><circle cx="12" cy="6" r="2.5" /></svg>
+                    {dd ? <>{dd.weight.toFixed(1)} <small>kg</small></> : "…"}
+                  </div>
+                  <div className="measure" title="Altura">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 3v18M7 3l-2 2M7 3l2 2M7 21l-2-2M7 21l2-2M12 6h4M12 11h6M12 16h4" /></svg>
+                    {dd ? <>{dd.height.toFixed(1)} <small>m</small></> : "…"}
+                  </div>
+                </div>
+
+                <div className="section">
+                  <span className="ribbon">Evolução</span>
+                  <div className="slots-row">
+                    {evoIds.length > 1 ? evoIds.map((e) => (
+                      <button key={e.id} className={`evo-slot ${e.id === current.id ? "on" : ""}`} disabled={e.id === current.id}
+                        title={displayName(e.name)} aria-label={`Ver ${displayName(e.name)}`} onClick={() => openEvolution(e.id)}>
+                        <img src={listSprite(e.id)} alt="" />
+                      </button>
+                    )) : <p className="none">{dd ? "Não evolui" : "…"}</p>}
+                  </div>
+                </div>
+
+                <div className="section">
+                  <span className="ribbon">Habilidades</span>
+                  <ul className="abils">
+                    {dd?.abilities.map((a) => <li key={a.name}>{a.name}{a.hidden && <small>oculta</small>}</li>)}
+                    {!dd && <li>…</li>}
+                  </ul>
+                </div>
+
+                <div className="section">
+                  <span className="ribbon">Registro</span>
+                  <ul className="abils">
+                    <li>{dd?.habitat ?? (dd ? "Desconhecido" : "…")}<small>habitat</small></li>
+                    <li>{dd ? `${dd.captureRate}/255` : "…"}<small>taxa de captura</small></li>
+                  </ul>
+                </div>
+                <button className="open-btn" onClick={() => { sfx.select(); setOpen(true); }}>
+                  Abrir ficha completa <kbd>Enter</kbd>
+                </button>
+              </div>
+            </div>
+
+            <div className="desc">
+              <p>{dd ? dd.entry || "Sem anotações no caderno." : "Consultando o caderno…"}</p>
+              <div className="power">
+                <span className="eyebrow">Poder base</span>
+                <div className="row2">
+                  <div className="meter" style={{ flex: 1 }}><motion.div initial={{ width: 0 }} animate={{ width: `${Math.min(total / 720, 1) * 100}%` }} transition={{ duration: 0.5 }} /></div>
+                  <b>{dd ? total : "—"}</b>
+                </div>
+              </div>
+            </div>
+          </motion.section>
+        ) : <section className="info" />}
+      </AnimatePresence>
+
+      <aside className="list">
+        <div className="list-head">
+          <p className="ribbon">{filterLabel} <small style={{ opacity: .6, fontWeight: 500 }}>· {filtered.length}</small></p>
+          <div className="searchbar">
+            <input className="search" placeholder="Buscar nome ou nº" value={q}
+              onChange={(e) => onSearch(e.target.value)} aria-label="Buscar Pokémon" />
+          </div>
           <div className="filters">
             <select value={gen} aria-label="Geração" onChange={(e) => { setGen(Number(e.target.value)); resetScroll(); }}>
               <option value={-1}>Geração</option>
@@ -192,83 +308,42 @@ export default function Dex() {
               onClick={() => { sfx.tab(); setOnlyFav(!onlyFav); resetScroll(); }}>★ Favoritos</button>
             {activeFilters > 0 && <button className="clear" onClick={() => { sfx.back(); clearFilters(); }}>Limpar</button>}
           </div>
-        </header>
+        </div>
 
-        <div className="rail-list" ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+        <div className="list-scroll" ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
           {err && <p className="msg">Não consegui falar com a PokéAPI. Recarregue a página.</p>}
           {!list.length && !err && <p className="msg">Folheando o caderno…</p>}
           {list.length > 0 && filtered.length === 0 && (
             <p className="msg">Nada encontrado com esses filtros.{onlyFav && favs.size === 0 ? " Você ainda não favoritou ninguém — use a ★ na ficha." : ""}</p>
           )}
-          <div style={{ height: filtered.length * ROW, position: "relative" }}>
-            {sel >= 0 && filtered.length > 0 && (
-              <motion.div
-                className="marker" aria-hidden
-                animate={{ y: sel * ROW }}
-                transition={{ type: "spring", stiffness: 520, damping: 38 }}
-              />
+          <div className="list-inner" style={{ height: filtered.length * ROW }}>
+            {filtered.length > 0 && (
+              <motion.div className="marker" aria-hidden animate={{ y: sel * ROW }} transition={{ type: "spring", stiffness: 520, damping: 38 }} style={{ top: 0 }} />
             )}
             {filtered.slice(first, last).map((p, i) => {
               const idx = first + i;
               return (
                 <button
-                  key={p.id} className={`row ${idx === sel ? "on" : ""}`}
-                  style={{ transform: `translateY(${idx * ROW}px)` }}
+                  key={p.id} className={`row ${idx === sel ? "on" : ""}`} style={{ top: idx * ROW + 4 }}
                   onClick={() => { if (idx === sel) { sfx.select(); setOpen(true); } else { sfx.move(); setSel(idx); } }}
                   onDoubleClick={() => { sfx.select(); setOpen(true); }}
                 >
-                  <img src={listSprite(p.id)} alt="" loading="lazy" width={44} height={44} />
-                  <span className="num">Nº {pad(p.id)}</span>
-                  <span className="nm">{displayName(p.name)}</span>
+                  <span className="pic"><img src={listSprite(p.id)} alt="" loading="lazy" width={42} height={42} /></span>
+                  <span className="meta">
+                    <span className="num">Nº {pad(p.id)}</span>
+                    <span className="nm">{displayName(p.name)}</span>
+                  </span>
                   {favs.has(p.id) && <span className="star" aria-label="Favorito">★</span>}
                 </button>
               );
             })}
           </div>
         </div>
-
-        <footer className="rail-foot">
-          <span className="hint"><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
-          <span className="hint"><kbd>Enter</kbd> abrir</span>
-          <button className="snd" onClick={() => { sfx.tab(); setTeamsOpen(true); }}>
-            Times{teams.teams.length ? ` (${teams.teams.length})` : ""}
-          </button>
-          <button className="snd" style={{ marginLeft: 0 }} onClick={() => { setSound(!sound); setSoundEnabled(!sound); }}>
-            Som: {sound ? "on" : "off"}
-          </button>
-        </footer>
+        <div className="list-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> ordem numérica</span>
+          <span><kbd>Enter</kbd> ficha completa</span>
+        </div>
       </aside>
-
-      <section className="stage">
-        <AnimatePresence mode="wait">
-          {current && (
-            <motion.div
-              key={current.id} className="preview"
-              initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}
-              transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }}
-            >
-              <div className="bignum" aria-hidden>{pad(current.id)}</div>
-              <motion.img
-                className="hero" alt={displayName(current.name)}
-                src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${current.id}.png`}
-                initial={{ scale: 0.86, rotate: -2 }} animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: "spring", stiffness: 160, damping: 14 }}
-              />
-              <div className="plate">
-                <span className="eyebrow">Nº {pad(current.id)}</span>
-                <h2>{detail?.id === current.id ? detail.name : displayName(current.name)}</h2>
-                <p className="genus">{detail?.id === current.id ? detail.genus : " "}</p>
-                <div className="types">
-                  {detail?.id === current.id && detail.types.map((t) => (
-                    <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t] ?? t}</span>
-                  ))}
-                </div>
-                <button className="cta" onClick={() => { sfx.select(); setOpen(true); }}>Abrir ficha</button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
 
       <AnimatePresence>
         {open && detail && current && (detail.id === current.id || jumping) && (
@@ -286,7 +361,6 @@ export default function Dex() {
       <AnimatePresence>
         {teamsOpen && <Teams key="teams" api={teams} list={list} onClose={() => { sfx.back(); setTeamsOpen(false); }} onPick={goTo} />}
       </AnimatePresence>
-
     </main>
   );
 }

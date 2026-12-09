@@ -26,3 +26,6 @@ Os 18 tipos usam cores próprias (classes .t-*), só nos selos de tipo, como no 
 
 ## Times
 Salvos em localStorage (chave pokedex.teams.v1), até 6 Pokémon por time, vários times.
+
+## Revisão 2 — Referência do jogo (Legends: Arceus)
+Layout refeito a partir de print do jogo: cartão de informações à esquerda (faixa com Nº e nome, moldura da imagem, medidas, texto, poder base) e lista à direita em barras escuras arredondadas, com a selecionada em creme e seta dourada. Paleta agora azul-marinho (--ink #1a2034, --bark #283152, --abyss #0f1320) + creme + dourado (--ember #e9a825). Fonte única: Zen Kaku Gothic New (substitui a serifada). Bordas arredondadas (pílulas) passam a valer; a regra de raio 0 foi aposentada.
