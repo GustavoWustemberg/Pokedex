@@ -196,12 +196,10 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 
 /* ---- loader de pokébola ---- */
 .pokeloader { display: grid; justify-items: center; gap: 10px; }
-.pl-spin { transform-origin: 32px 32px; animation: pl-spin 1.1s linear infinite; }
-.pl-lid { transform-origin: 4px 32px; animation: pl-lid 1.1s ease-in-out infinite; }
-.pl-btn { animation: pl-pulse 1.1s ease-in-out infinite; transform-origin: 32px 32px; }
+.pl-spin { transform-box: fill-box; transform-origin: center; animation: pl-spin 1s linear infinite; }
+.pl-btn { transform-box: fill-box; transform-origin: center; animation: pl-pulse 1s ease-in-out infinite; }
 .pl-label { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 @keyframes pl-spin { to { transform: rotate(360deg); } }
-@keyframes pl-lid { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
 @keyframes pl-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 /* aparece só se a espera passar de ~250ms, para não piscar a cada troca de item */
 .veil { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; border-radius: 12px; color: var(--ink);
@@ -210,7 +208,7 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 .info { position: relative; }
 .msg .pokeloader { color: var(--tan); }
 .analysis .pokeloader { justify-items: start; }
-@media (prefers-reduced-motion: reduce) { .pl-spin, .pl-lid, .pl-btn { animation-duration: 2.4s !important; } }
+@media (prefers-reduced-motion: reduce) { .pl-spin, .pl-btn { animation-duration: 2.4s !important; } }
 /* ---------- times ---------- */
 .teams { position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%); z-index: 30; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; border-left: 4px solid var(--ember); }
 .teams header { display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s4); border-bottom: 2px solid var(--ink); }
