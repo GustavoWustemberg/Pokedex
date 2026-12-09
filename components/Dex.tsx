@@ -9,7 +9,7 @@ import Teams from "./Teams";
 import PokeLoader from "./PokeLoader";
 import { useForms } from "@/lib/forms";
 import { useFeedback } from "./Feedback";
-import { useTeams } from "@/lib/teams";
+import { useTeams, parseTeamLink } from "@/lib/teams";
 import { useFavorites } from "@/lib/favorites";
 
 const pad = (n: number) => String(n).padStart(3, "0");
@@ -97,17 +97,15 @@ export default function Dex() {
 
   // link de time compartilhado: /?time=Nome:1,4,7
   useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get("time");
-    if (!raw) return;
+    const shared = parseTeamLink(new URLSearchParams(window.location.search).get("time"));
+    if (!shared) return;
     history.replaceState(null, "", window.location.pathname);
-    const [name, ids] = raw.split(":");
-    const members = (ids ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 1025).slice(0, 6);
-    if (!members.length) return;
+    const { name, members } = shared;
     confirm({
-      title: `Importar o time “${(name || "Time").slice(0, 24)}”?`,
+      title: `Importar o time “${name}”?`,
       message: `${members.length} Pokémon serão adicionados como um novo time.`,
       confirmLabel: "Importar",
-    }).then((ok) => { if (ok) { teams.importTeam(name || "Time importado", members); toast("Time importado"); setTeamsOpen(true); } });
+    }).then((ok) => { if (ok) { teams.importTeam(name, members); toast("Time importado"); setTeamsOpen(true); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

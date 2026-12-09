@@ -7,6 +7,24 @@ type State = { teams: Team[]; active: string };
 
 const KEY = "pokedex.teams.v1";
 export const TEAM_MAX = 6;
+
+/** Link de compartilhamento: `/?time=Nome:1,4,7` (até 6 ids válidos de 1 a 1025). */
+export function buildTeamLink(origin: string, name: string, members: number[]): string {
+  const safe = name.replace(/[:,]/g, " ").trim() || "Time";
+  return `${origin}/?time=${encodeURIComponent(safe)}:${members.join(",")}`;
+}
+export function parseTeamLink(raw: string | null): { name: string; members: number[] } | null {
+  if (!raw) return null;
+  const i = raw.indexOf(":");
+  if (i < 0) return null;
+  const name = raw.slice(0, i).trim().slice(0, 24) || "Time importado";
+  const members = raw.slice(i + 1).split(",").map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 1025)
+    .filter((n, idx, all) => all.indexOf(n) === idx)
+    .slice(0, TEAM_MAX);
+  return members.length ? { name, members } : null;
+}
+
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 export function useTeams() {
