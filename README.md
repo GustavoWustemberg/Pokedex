@@ -2,7 +2,7 @@
 
 Uma Pokédex com 1025 Pokémon, inspirada no visual de **Pokémon Legends: Arceus**: cartão de informações à esquerda, lista em barras à direita, sprites de cada jogo e times salvos no navegador.
 
-**[Ver ao vivo](https://pokedex-gustavowustembergs-projects.vercel.app)** · Next.js 16 · TypeScript · framer-motion
+**[Ver ao vivo](https://pokedex-gustavowustembergs-projects.vercel.app)** · Next.js 16 · TypeScript · framer-motion · Vitest · Vercel
 
 [![CI](https://github.com/GustavoWustemberg/Pokedex/actions/workflows/ci.yml/badge.svg)](https://github.com/GustavoWustemberg/Pokedex/actions/workflows/ci.yml)
 
@@ -31,6 +31,10 @@ Uma Pokédex com 1025 Pokémon, inspirada no visual de **Pokémon Legends: Arceu
 - **Times** salvos no `localStorage`, com análise de fraquezas em comum e **link de compartilhamento** (`/?time=Nome:6,130,25`).
 - **Favoritos**, sons de interface sintetizados (WebAudio, sem arquivos) e carregamento com pokébola animada.
 - **Responsivo** e com navegação por teclado (`↑` `↓` `PageUp` `PageDown` `Enter` `Esc`).
+
+## De onde veio
+
+Este projeto começou como um app em Create React App, hoje descontinuado. Foi reescrito do zero em Next.js 16 (App Router), TypeScript e framer-motion, com testes em Vitest, CI no GitHub Actions e deploy contínuo na Vercel.
 
 ## Rodando
 
