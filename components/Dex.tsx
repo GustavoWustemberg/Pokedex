@@ -6,6 +6,7 @@ import { getList, getDetail, listSprite, TYPE_LABEL, displayName, prefetch, getI
 import { sfx, playCry, setSoundEnabled } from "@/lib/sound";
 import Ficha from "./Ficha";
 import Teams from "./Teams";
+import PokeLoader from "./PokeLoader";
 import { useFeedback } from "./Feedback";
 import { useTeams } from "@/lib/teams";
 import { useFavorites } from "@/lib/favorites";
@@ -18,7 +19,6 @@ export default function Dex() {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [open, setOpen] = useState(false);
-  const [jumping, setJumping] = useState(false); // navegando entre evoluções com a ficha aberta
   const [sound, setSound] = useState(true);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [err, setErr] = useState(false);
@@ -155,13 +155,12 @@ export default function Dex() {
   }, [open, teamsOpen, move, current]);
 
   useEffect(() => { if (open && detail) playCry(detail.cry); }, [open, detail?.id]);
-  useEffect(() => { if (jumping && detail && current && detail.id === current.id) setJumping(false); }, [jumping, detail, current]);
 
   const openEvolution = (id: number) => {
     const idx = list.findIndex((p) => p.id === id);
     if (idx < 0 || id === current?.id) return;
     sfx.select();
-    showInFullList(); setJumping(true); setSel(idx);
+    showInFullList(); setSel(idx);
   };
 
   const first = Math.max(Math.floor(scrollTop / ROW) - 6, 0);
@@ -208,6 +207,7 @@ export default function Dex() {
             initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
           >
+            {!dd && <div className="veil"><PokeLoader size={76} label="Consultando o caderno…" /></div>}
             <div className="banner">
               <h2 className="ribbon name"><small>Nº {pad(current.id)}</small>{dd?.name ?? displayName(current.name)}</h2>
               <p className="ribbon genus">{dd?.genus ?? "…"}</p>
@@ -233,11 +233,19 @@ export default function Dex() {
                 <div className="measures">
                   <div className="measure" title="Peso">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 20h14l-2-11H7z" /><circle cx="12" cy="6" r="2.5" /></svg>
-                    {dd ? <>{dd.weight.toFixed(1)} <small>kg</small></> : "…"}
+                    <span>{dd ? <>{dd.weight.toFixed(1)} <small>kg</small></> : "…"}</span>
                   </div>
                   <div className="measure" title="Altura">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 3v18M7 3l-2 2M7 3l2 2M7 21l-2-2M7 21l2-2M12 6h4M12 11h6M12 16h4" /></svg>
-                    {dd ? <>{dd.height.toFixed(1)} <small>m</small></> : "…"}
+                    <span>{dd ? <>{dd.height.toFixed(1)} <small>m</small></> : "…"}</span>
+                  </div>
+                  <div className="measure txt" title="Habitat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" /><circle cx="12" cy="11" r="2" /></svg>
+                    <span>{dd ? dd.habitat ?? "Desconhecido" : "…"}</span>
+                  </div>
+                  <div className="measure txt" title="Taxa de captura">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><circle cx="12" cy="12" r="2.5" /></svg>
+                    <span>{dd ? <>{dd.captureRate}<small>/255 captura</small></> : "…"}</span>
                   </div>
                 </div>
 
@@ -245,10 +253,13 @@ export default function Dex() {
                   <span className="ribbon">Evolução</span>
                   <div className="slots-row">
                     {evoIds.length > 1 ? evoIds.map((e) => (
-                      <button key={e.id} className={`evo-slot ${e.id === current.id ? "on" : ""}`} disabled={e.id === current.id}
-                        title={displayName(e.name)} aria-label={`Ver ${displayName(e.name)}`} onClick={() => openEvolution(e.id)}>
-                        <img src={listSprite(e.id)} alt="" />
-                      </button>
+                      <div key={e.id} className="evo-item">
+                        <button className={`evo-slot ${e.id === current.id ? "on" : ""}`} disabled={e.id === current.id}
+                          title={e.id === current.id ? "Você está aqui" : `Ver ${displayName(e.name)}`} aria-label={`Ver ${displayName(e.name)}`} onClick={() => openEvolution(e.id)}>
+                          <img src={listSprite(e.id)} alt="" />
+                        </button>
+                        <small>{e.trigger || "Inicial"}</small>
+                      </div>
                     )) : <p className="none">{dd ? "Não evolui" : "…"}</p>}
                   </div>
                 </div>
@@ -256,24 +267,21 @@ export default function Dex() {
                 <div className="section">
                   <span className="ribbon">Habilidades</span>
                   <ul className="abils">
-                    {dd?.abilities.map((a) => <li key={a.name}>{a.name}{a.hidden && <small>oculta</small>}</li>)}
+                    {dd?.abilities.map((a) => (
+                      <li key={a.name}>
+                        <strong>{a.name}</strong>{a.hidden && <small>oculta</small>}
+                        {a.text && <p>{a.text}</p>}
+                      </li>
+                    ))}
                     {!dd && <li>…</li>}
                   </ul>
                 </div>
 
-                <div className="section">
-                  <span className="ribbon">Registro</span>
-                  <ul className="abils">
-                    <li>{dd?.habitat ?? (dd ? "Desconhecido" : "…")}<small>habitat</small></li>
-                    <li>{dd ? `${dd.captureRate}/255` : "…"}<small>taxa de captura</small></li>
-                  </ul>
-                </div>
                 <button className="open-btn" onClick={() => { sfx.select(); setOpen(true); }}>
-                  Abrir ficha completa <kbd>Enter</kbd>
+                  Ver atributos e sprites <kbd>Enter</kbd>
                 </button>
               </div>
             </div>
-
             <div className="desc">
               <p>{dd ? dd.entry || "Sem anotações no caderno." : "Consultando o caderno…"}</p>
               <div className="power">
@@ -312,7 +320,7 @@ export default function Dex() {
 
         <div className="list-scroll" ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
           {err && <p className="msg">Não consegui falar com a PokéAPI. Recarregue a página.</p>}
-          {!list.length && !err && <p className="msg">Folheando o caderno…</p>}
+          {!list.length && !err && <div className="msg"><PokeLoader size={52} label="Folheando o caderno…" /></div>}
           {list.length > 0 && filtered.length === 0 && (
             <p className="msg">Nada encontrado com esses filtros.{onlyFav && favs.size === 0 ? " Você ainda não favoritou ninguém — use a ★ na ficha." : ""}</p>
           )}
@@ -346,9 +354,9 @@ export default function Dex() {
       </aside>
 
       <AnimatePresence>
-        {open && detail && current && (detail.id === current.id || jumping) && (
+        {open && detail && current && detail.id === current.id && (
           <Ficha
-            key="ficha" detail={detail} loading={detail.id !== current.id} onPickEvolution={openEvolution} onClose={() => { sfx.back(); setOpen(false); }}
+            key="ficha" detail={detail} onClose={() => { sfx.back(); setOpen(false); }}
             isFav={favs.has(detail.id)} onToggleFav={() => { toggleFav(detail.id); sfx.tab(); toast(favs.has(detail.id) ? `${detail.name} saiu dos favoritos` : `${detail.name} favoritado`); }}
             teamName={teams.active?.name}
             inTeam={!!teams.active?.members.includes(detail.id)}

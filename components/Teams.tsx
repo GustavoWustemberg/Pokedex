@@ -6,6 +6,7 @@ import { listSprite, displayName, getTypes, damageTaken, ALL_TYPES, TYPE_LABEL, 
 import { TEAM_MAX, type Team } from "@/lib/teams";
 import { sfx } from "@/lib/sound";
 import { useFeedback } from "./Feedback";
+import PokeLoader from "./PokeLoader";
 
 type Api = ReturnType<typeof import("@/lib/teams").useTeams>;
 
@@ -24,7 +25,7 @@ function Analysis({ members }: { members: number[] }) {
   }, [key]);
 
   if (members.length < 2) return null;
-  if (!types) return <p className="analysis eyebrow">Analisando…</p>;
+  if (!types) return <div className="analysis"><PokeLoader size={28} label="Analisando…" /></div>;
 
   const weak = ALL_TYPES
     .map((atk) => ({ atk, n: types.filter((t) => damageTaken(t)[atk] >= 2).length }))

@@ -32,3 +32,6 @@ Layout refeito a partir de print do jogo: cartão de informações à esquerda (
 
 ## Ficha completa
 Não repete o cartão da tela principal (nome/descrição/medidas/habitat/captura ficam só lá). Mostra: visualizador de sprites por jogo e formas, atributos completos + efetividade de tipos, evolução com requisitos e habilidades com descrição.
+
+## Revisão 3
+Ficha completa sem abas: só atributos + efetividade (evolução, habilidades e registro ficam no cartão principal, agora com requisito de evolução e descrição das habilidades). Carregamento: pokébola girando com a tampa abrindo e fechando (PokeLoader); o véu só aparece se a espera passar de ~250ms.

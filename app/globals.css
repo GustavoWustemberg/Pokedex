@@ -134,7 +134,6 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 /* ---------- ficha completa (sobreposição) ---------- */
 .ficha { position: absolute; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--s3); padding: 0 var(--s4) var(--s4);
   background: radial-gradient(120% 90% at 20% 10%, #1b2440 0%, var(--abyss) 70%); }
-.ficha.loading .viewer-card, .ficha.loading .data-card { opacity: .45; transition: opacity .15s; }
 .ficha-bar { margin: 0 calc(var(--s4) * -1); padding: 0 var(--s4); height: 54px; display: flex; align-items: center; gap: var(--s3); background: var(--ink); border-bottom: 1px solid rgba(255,255,255,.08); }
 .ficha-bar .ribbon.name { font-size: 20px; padding: 6px 40px 6px 34px; margin-left: 0; display: flex; gap: 12px; align-items: baseline; background: var(--bark); }
 .ficha-bar .ribbon.name small { font-size: 13px; color: var(--tan); font-weight: 500; }
@@ -164,15 +163,6 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 
 .data-card { background: var(--paper); color: var(--ink); border: 3px solid var(--white); border-radius: 14px; padding: var(--s3) var(--s4); display: flex; flex-direction: column; min-height: 0; box-shadow: 0 10px 40px rgba(0,0,0,.45);
   background-image: radial-gradient(rgba(26,32,52,.045) 1px, transparent 1px); background-size: 14px 14px; }
-.data-scroll { overflow-y: auto; min-height: 0; flex: 1; padding: var(--s3) 4px var(--s2) 0; scrollbar-width: thin; scrollbar-color: var(--bark) transparent; }
-.tabs { display: flex; gap: var(--s4); border-bottom: 2px solid var(--ink); flex: none; flex-wrap: wrap; }
-.tabs button { position: relative; padding: 8px 0; font-size: 15px; font-weight: 500; color: var(--bark); opacity: .65; }
-.tabs button.on { opacity: 1; font-weight: 900; }
-.tabs i { position: absolute; left: 0; right: 0; bottom: -2px; height: 4px; background: var(--ember); border-radius: 4px; }
-.entry { font-size: 18px; line-height: 1.55; font-weight: 500; }
-.stats { list-style: none; padding: 0; display: grid; gap: 14px; }
-.stats li { display: grid; grid-template-columns: 90px 44px 1fr; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 700; }
-.stats b { font-size: 22px; font-weight: 900; text-align: right; }
 .bar { height: 10px; background: rgba(26,32,52,.15); border-radius: 999px; overflow: hidden; }
 .bar div { height: 100%; background: var(--ember); border-radius: 999px; }
 .stats .total { border-top: 2px solid var(--ink); padding-top: var(--s2); }
@@ -181,20 +171,46 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 .matchup-row { display: grid; gap: 6px; }
 .matchup-row .eyebrow { color: var(--bark); }
 .matchup-row .type b { font-weight: 900; opacity: .9; }
-.evo { display: flex; gap: var(--s4); align-items: stretch; flex-wrap: wrap; }
-.stage-col { display: flex; flex-direction: column; gap: var(--s2); justify-content: center; }
-.evo-card { width: 150px; height: 172px; display: grid; grid-template-rows: 96px 1fr auto; justify-items: center; align-items: center; padding: var(--s2); text-align: center;
-  border: 2px solid rgba(26,32,52,.3); border-radius: 12px; transition: background .15s, border-color .15s; }
-.evo-card img { width: 96px; height: 96px; object-fit: contain; }
-.evo-card .nm { align-self: end; font-weight: 700; font-size: 16px; }
-.evo-card .eyebrow { min-height: 1.2em; color: var(--bark); }
-.evo-card.on { border-color: var(--ember); }
-.evo-card:not(:disabled):hover { background: rgba(233,168,37,.18); border-color: var(--ember); }
-.evo-card:disabled { opacity: 1; cursor: default; }
-.abil { list-style: none; padding: 0; display: grid; gap: var(--s4); }
-.abil h3 { font-size: 22px; font-weight: 900; }
-.abil .eyebrow { color: var(--bark); }
-.abil p { font-size: 16px; max-width: 48ch; margin-top: 4px; line-height: 1.5; font-weight: 500; }
+/* ---- ficha: atributos compactos (sem rolagem desnecessária) ---- */
+.data-card { gap: var(--s3); }
+.data-card > .ribbon { font-size: 15px; padding: 5px 30px; margin: 0 -8px 0 -26px; width: calc(100% + 34px); flex: none; font-weight: 700; }
+.data-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--s4); }
+.data-body::-webkit-scrollbar { display: none; }
+.stats { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; }
+.stats li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 8px; font-size: 14px; font-weight: 700; }
+.stats b { font-size: 26px; font-weight: 900; line-height: 1; }
+.stats .bar { grid-column: 1 / -1; }
+.stats .total { grid-column: 1 / -1; border-top: 2px solid var(--ink); padding-top: var(--s2); }
+.matchups { margin-top: 0; }
+
+/* ---- cartão principal: itens novos ---- */
+.measures { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.measure span { line-height: 1.1; }
+.measure.txt { font-size: 15px; }
+.measure.txt small { display: inline; margin-left: 3px; }
+.evo-item { display: grid; justify-items: center; gap: 3px; }
+.evo-item small { font-size: 11px; font-weight: 700; color: var(--bark); text-transform: uppercase; letter-spacing: .04em; }
+.abils { gap: 8px; }
+.abils li { line-height: 1.25; }
+.abils li p { font-size: 12.5px; font-weight: 500; color: var(--bark); margin-top: 1px; }
+
+/* ---- loader de pokébola ---- */
+.pokeloader { display: grid; justify-items: center; gap: 10px; }
+.pl-spin { transform-origin: 32px 32px; animation: pl-spin 1.1s linear infinite; }
+.pl-lid { transform-origin: 4px 32px; animation: pl-lid 1.1s ease-in-out infinite; }
+.pl-btn { animation: pl-pulse 1.1s ease-in-out infinite; transform-origin: 32px 32px; }
+.pl-label { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+@keyframes pl-spin { to { transform: rotate(360deg); } }
+@keyframes pl-lid { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
+@keyframes pl-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+/* aparece só se a espera passar de ~250ms, para não piscar a cada troca de item */
+.veil { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; border-radius: 12px; color: var(--ink);
+  background: rgba(235,228,208,.82); opacity: 0; animation: veil-in .2s ease .25s forwards; }
+@keyframes veil-in { to { opacity: 1; } }
+.info { position: relative; }
+.msg .pokeloader { color: var(--tan); }
+.analysis .pokeloader { justify-items: start; }
+@media (prefers-reduced-motion: reduce) { .pl-spin, .pl-lid, .pl-btn { animation-duration: 2.4s !important; } }
 /* ---------- times ---------- */
 .teams { position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%); z-index: 30; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; border-left: 4px solid var(--ember); }
 .teams header { display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s4); border-bottom: 2px solid var(--ink); }
@@ -265,8 +281,7 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
   .viewer { flex: 0 0 260px; }
   .viewer-controls { max-height: none; }
   .games { overflow: visible; }
-  .data-scroll { overflow: visible; }
-  .evo-card { width: 100px; height: 150px; grid-template-rows: 72px 1fr auto; }
+    .evo-card { width: 100px; height: 150px; grid-template-rows: 72px 1fr auto; }
   .evo-card img { width: 72px; height: 72px; }
   .evo { gap: var(--s2); }
   .teams { width: 100%; }

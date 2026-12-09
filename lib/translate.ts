@@ -1,7 +1,7 @@
 // Tradução EN → PT-BR em tempo de execução (a PokéAPI não tem textos em português).
 // Cache em memória + localStorage: cada texto é traduzido uma única vez por navegador.
 
-const LS_KEY = "pokedex.i18n.v1";
+const LS_KEY = "pokedex.i18n.v3";
 const mem = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
 let loaded = false;
@@ -45,6 +45,22 @@ async function myMemory(q: string): Promise<string> {
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 
+/* ---------- pré-processamento: termos do jogo que a tradução automática erra ---------- */
+const TYPE_PT: Record<string, string> = {
+  NORMAL: "Normal", FIRE: "Fogo", WATER: "Água", ELECTRIC: "Elétrico", GRASS: "Planta", ICE: "Gelo",
+  FIGHTING: "Lutador", POISON: "Veneno", GROUND: "Terrestre", FLYING: "Voador", PSYCHIC: "Psíquico",
+  BUG: "Inseto", ROCK: "Pedra", GHOST: "Fantasma", DRAGON: "Dragão", DARK: "Sombrio", STEEL: "Aço", FAIRY: "Fada",
+};
+const TYPE_RE = new RegExp(`\\b(${Object.keys(TYPE_PT).join("|")})(-type)?\\b`, "gi");
+function preprocess(text: string): string {
+  return text
+    // "GRASS-type" / "Grass-type" / "GRASS" (caixa alta) → nome em português
+    .replace(TYPE_RE, (m, w: string, suf?: string) => (suf || w === w.toUpperCase() ? TYPE_PT[w.toUpperCase()] + (suf ?? "") : m))
+    // "Planta moves" → "Planta-type moves" (a tradução entende melhor "movimentos do tipo Planta")
+    .replace(/(^|\s)(Normal|Fogo|Água|Elétrico|Planta|Gelo|Lutador|Veneno|Terrestre|Voador|Psíquico|Inseto|Pedra|Fantasma|Dragão|Sombrio|Aço|Fada) moves\b/g, "$1$2-type moves")
+    .replace(/\bUps\b/g, "Boosts")
+    .replace(/\bin a pinch\b/gi, "when its HP is low");
+}
 /** Traduz um texto. Se tudo falhar, devolve o original (nunca lança). */
 export async function tr(text: string): Promise<string> {
   const t = text?.trim();
@@ -55,8 +71,8 @@ export async function tr(text: string): Promise<string> {
   if (!inflight.has(t)) {
     inflight.set(
       t,
-      withTimeout(google(t), 5000)
-        .catch(() => withTimeout(myMemory(t), 5000))
+      withTimeout(google(preprocess(t)), 5000)
+        .catch(() => withTimeout(myMemory(preprocess(t)), 5000))
         .then((out) => { mem.set(t, out); persist(); return out; })
         .catch(() => t)
         .finally(() => inflight.delete(t))

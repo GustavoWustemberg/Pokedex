@@ -4,27 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   type Detail, type Variety, STAT_LABEL, TYPE_LABEL, ALL_TYPES,
-  getVarieties, getVariety, varietyLabel, displayName, damageTaken,
+  getVarieties, getVariety, varietyLabel, damageTaken,
 } from "@/lib/pokeapi";
 import { sfx, playCry } from "@/lib/sound";
 
-const artwork = (id: number) =>
-  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 const pad = (n: number) => String(n).padStart(3, "0");
 // O Registro (descrição, medidas, habitat, captura) já está no cartão da tela principal,
 // então a ficha completa só mostra o que o cartão não tem.
-const TABS = ["Atributos", "Evolução", "Habilidades"] as const;
 const mult = (m: number) => (m === 0.5 ? "1/2" : m === 0.25 ? "1/4" : String(m));
 
 type Props = {
   detail: Detail; onClose: () => void;
   teamName?: string; inTeam: boolean; onAddTeam: () => void; onRemoveTeam: () => void;
-  loading?: boolean; onPickEvolution: (id: number) => void;
   isFav: boolean; onToggleFav: () => void;
 };
 
-export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam, onRemoveTeam, loading, onPickEvolution, isFav, onToggleFav }: Props) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Atributos");
+export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam, onRemoveTeam, isFav, onToggleFav }: Props) {
   const [setKey, setSetKey] = useState(d.sprites[0]?.key);
   const [back, setBack] = useState(false);
   const [shiny, setShiny] = useState(false);
@@ -37,7 +32,7 @@ export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam,
 
   // ao trocar de Pokémon (clique numa evolução) volta para o início da ficha
   useEffect(() => {
-    setTab("Atributos"); setSetKey(d.sprites[0]?.key); setBack(false); setShiny(false);
+    setSetKey(d.sprites[0]?.key); setBack(false); setShiny(false);
     setFormName(null); setVariety(null); setForms([]);
     dataRef.current?.scrollTo({ top: 0 });
     let alive = true;
@@ -87,7 +82,7 @@ export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam,
 
   return (
     <motion.div
-      className={`ficha ${loading ? "loading" : ""}`} role="dialog" aria-busy={loading} aria-label={`Ficha completa de ${d.name}`}
+      className="ficha" role="dialog" aria-label={`Ficha completa de ${d.name}`}
       initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }}
       transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
     >
@@ -158,88 +153,38 @@ export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam,
           </div>
         </section>
 
-        <section className="data-card">
-          <nav className="tabs">
-            {TABS.map((t) => (
-              <button key={t} className={t === tab ? "on" : ""} onClick={() => { sfx.tab(); setTab(t); }}>
-                {t}{t === tab && <motion.i layoutId="tabline" />}
-              </button>
-            ))}
-          </nav>
+        <section className="data-card" aria-label="Atributos">
+          <h3 className="ribbon">Atributos base</h3>
+          <div className="data-body" ref={dataRef}>
+            <ul className="stats">
+              {stats.map((s, i) => (
+                <li key={s.name}>
+                  <span>{STAT_LABEL[s.name] ?? s.name}</span>
+                  <b>{s.value}</b>
+                  <div className="bar"><motion.div
+                    initial={{ width: 0 }} animate={{ width: `${Math.min(s.value / 200, 1) * 100}%` }}
+                    transition={{ delay: 0.08 * i, duration: 0.6, ease: "easeOut" }} /></div>
+                </li>
+              ))}
+              <li className="total"><span>Total</span><b>{total}</b></li>
+            </ul>
 
-          <div className="data-scroll" ref={dataRef}>
-            <AnimatePresence mode="wait">
-              <motion.div key={tab} className="tab-body"
-                initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.2 }}>
-                {tab === "Atributos" && (
-                  <>
-                    <ul className="stats">
-                      {stats.map((s, i) => (
-                        <li key={s.name}>
-                          <span>{STAT_LABEL[s.name] ?? s.name}</span>
-                          <b>{s.value}</b>
-                          <div className="bar"><motion.div
-                            initial={{ width: 0 }} animate={{ width: `${Math.min(s.value / 200, 1) * 100}%` }}
-                            transition={{ delay: 0.08 * i, duration: 0.6, ease: "easeOut" }} /></div>
-                        </li>
+            <div className="matchups">
+              <h3 className="ribbon">Efetividade dos ataques</h3>
+              {([["Fraco contra", weak], ["Resiste a", resist], ["Imune a", immune]] as const).map(([label, list]) =>
+                list.length > 0 && (
+                  <div key={label} className="matchup-row">
+                    <span className="eyebrow">{label}</span>
+                    <div className="types">
+                      {list.map((t) => (
+                        <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t]}{dmg[t] !== 0 && <b> ×{mult(dmg[t])}</b>}</span>
                       ))}
-                      <li className="total"><span>Total</span><b>{total}</b></li>
-                    </ul>
-
-                    <div className="matchups">
-                      <h3 className="ribbon">Efetividade dos ataques</h3>
-                      {([["Fraco contra", weak], ["Resiste a", resist], ["Imune a", immune]] as const).map(([label, list]) =>
-                        list.length > 0 && (
-                          <div key={label} className="matchup-row">
-                            <span className="eyebrow">{label}</span>
-                            <div className="types">
-                              {list.map((t) => (
-                                <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t]}{dmg[t] !== 0 && <b> ×{mult(dmg[t])}</b>}</span>
-                              ))}
-                            </div>
-                          </div>
-                        )
-                      )}
                     </div>
-                  </>
-                )}
-
-                {tab === "Evolução" && (
-                  <div className="evo">
-                    {d.evolutions.flat().length <= 1 && <p className="entry">Este Pokémon não evolui.</p>}
-                    {d.evolutions.flat().length > 1 && d.evolutions.map((stage, i) => (
-                      <div key={i} className="stage-col">
-                        {stage.map((e) => (
-                          <motion.button key={e.id} className={`evo-card ${e.id === d.id ? "on" : ""}`}
-                            disabled={e.id === d.id} aria-current={e.id === d.id}
-                            title={e.id === d.id ? "Você está aqui" : `Ver ${displayName(e.name)}`}
-                            onClick={() => onPickEvolution(e.id)}
-                            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 * i }}>
-                            <img src={artwork(e.id)} alt="" />
-                            <span className="nm">{displayName(e.name)}</span>
-                            <span className="eyebrow">{e.trigger || (i === 0 ? "Forma inicial" : " ")}</span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    ))}
                   </div>
-                )}
-
-                {tab === "Habilidades" && (
-                  <ul className="abil">
-                    {d.abilities.map((a) => (
-                      <li key={a.name}>
-                        <h3>{a.name}{a.hidden && <span className="eyebrow"> · oculta</span>}</h3>
-                        <p>{a.text}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </section>
+                )
+              )}
+            </div>
+          </div>        </section>
       </div>
     </motion.div>
   );
