@@ -98,7 +98,7 @@ export function buildSpriteSets(p: any): SpriteSet[] {
 export type Evo = { id: number; name: string; trigger: string };
 export type AbilityInfo = { name: string; hidden: boolean; text: string };
 export type Detail = {
-  id: number; name: string; genus: string; height: number; weight: number;
+  id: number; name: string; height: number; weight: number;
   types: string[]; stats: { name: string; value: number }[];
   entry: string; cry?: string; sprites: SpriteSet[];
   abilities: AbilityInfo[]; evolutions: Evo[][];
@@ -155,9 +155,8 @@ export async function getDetail(id: number): Promise<Detail> {
   const needsTr = (t: string) => t && !t.startsWith("Nv.") && !fixedTriggers.has(t);
 
   // a PokéAPI não tem português: traduzimos o que vier em inglês (com cache)
-  const [entryPt, genusPt, abilitiesPt, evolutionsPt] = await Promise.all([
+  const [entryPt, abilitiesPt, evolutionsPt] = await Promise.all([
     ptFlavor.length ? Promise.resolve(clean(entry)) : tr(clean(entry)),
-    ptGenus(sp),
     Promise.all(abilities.map(async (a: AbilityInfo) => ({ ...a, name: await tr(a.name), text: await tr(a.text) }))),
     Promise.all(
       flattenChain(chain.chain).map((stage) =>
@@ -168,7 +167,6 @@ export async function getDetail(id: number): Promise<Detail> {
   return {
     id: p.id,
     name: pick(sp.names)?.name ?? p.name,
-    genus: genusPt,
     height: p.height / 10, weight: p.weight / 10,
     types: p.types.map((t: any) => t.type.name),
     stats: p.stats.map((s: any) => ({ name: s.stat.name, value: s.base_stat })),
@@ -183,18 +181,6 @@ export async function getDetail(id: number): Promise<Detail> {
   };
 }
 
-async function ptGenus(sp: any): Promise<string> {
-  const pt = sp.genera.find((g: any) => g.language.name === "pt-br");
-  if (pt) return pt.genus;
-  const en: string = sp.genera.find((g: any) => g.language.name === "en")?.genus ?? "";
-  // "Mouse Pokémon" → "Pokémon Rato" (traduz só o termo antes de "Pokémon")
-  const m = en.match(/^(.*)\s+Pok[eé]mon$/i);
-  if (m) {
-    const t = (await tr(m[1])).replace(/\.$/, "").toLowerCase();
-    return `Pokémon ${t.charAt(0).toUpperCase()}${t.slice(1)}`;
-  }
-  return tr(en);
-}
 
 export const STAT_LABEL: Record<string, string> = {
   hp: "PS", attack: "Ataque", defense: "Defesa",

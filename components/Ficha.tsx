@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   type Detail, type Variety, STAT_LABEL, TYPE_LABEL, ALL_TYPES,
-  getVarieties, getVariety, varietyLabel, damageTaken,
+  damageTaken,
 } from "@/lib/pokeapi";
 import { sfx, playCry } from "@/lib/sound";
+import type { FormOpt } from "@/lib/forms";
 
 const pad = (n: number) => String(n).padStart(3, "0");
 // O Registro (descrição, medidas, habitat, captura) já está no cartão da tela principal,
@@ -17,41 +18,22 @@ type Props = {
   detail: Detail; onClose: () => void;
   teamName?: string; inTeam: boolean; onAddTeam: () => void; onRemoveTeam: () => void;
   isFav: boolean; onToggleFav: () => void;
+  forms: FormOpt[]; formName: string | null; variety: Variety | null; onPickForm: (f: FormOpt | null) => void;
 };
 
-export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam, onRemoveTeam, isFav, onToggleFav }: Props) {
+export default function Ficha({ detail: d, onClose, teamName, inTeam, onAddTeam, onRemoveTeam, isFav, onToggleFav, forms, formName, variety, onPickForm }: Props) {
   const [setKey, setSetKey] = useState(d.sprites[0]?.key);
   const [back, setBack] = useState(false);
   const [shiny, setShiny] = useState(false);
   const dataRef = useRef<HTMLDivElement>(null);
 
-  // formas alternativas (mega, regionais…): carregadas sob demanda e sobrepõem os dados da forma base
-  const [forms, setForms] = useState<{ name: string; url: string; label: string }[]>([]);
-  const [formName, setFormName] = useState<string | null>(null);
-  const [variety, setVariety] = useState<Variety | null>(null);
-
-  // ao trocar de Pokémon (clique numa evolução) volta para o início da ficha
+  // ao abrir, trocar de Pokémon ou de forma: volta o visualizador ao primeiro sprite
   useEffect(() => {
-    setSetKey(d.sprites[0]?.key); setBack(false); setShiny(false);
-    setFormName(null); setVariety(null); setForms([]);
+    setSetKey((variety?.sprites ?? d.sprites)[0]?.key); setBack(false); setShiny(false);
     dataRef.current?.scrollTo({ top: 0 });
-    let alive = true;
-    getVarieties(d.id).then((vs) => {
-      if (!alive) return;
-      const base = vs.find((v) => v.isDefault)?.name ?? "";
-      setForms(vs.filter((v) => !v.isDefault).map((v) => ({ name: v.name, url: v.url, label: varietyLabel(base, v.name) })));
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [d.id]);
+  }, [d.id, variety?.key]);
 
-  const pickForm = (f: { name: string; url: string; label: string } | null) => {
-    sfx.tab();
-    setBack(false); setShiny(false);
-    if (!f) { setFormName(null); setVariety(null); setSetKey(d.sprites[0]?.key); return; }
-    setFormName(f.name);
-    getVariety(f.url, f.label).then((v) => { setVariety(v); setSetKey(v.sprites[0]?.key); }).catch(() => setFormName(null));
-  };
-
+  const pickForm = (f: FormOpt | null) => { sfx.tab(); onPickForm(f); };
   const types = variety?.types ?? d.types;
   const stats = variety?.stats ?? d.stats;
   const sprites = variety?.sprites ?? d.sprites;

@@ -7,6 +7,7 @@ import { sfx, playCry, setSoundEnabled } from "@/lib/sound";
 import Ficha from "./Ficha";
 import Teams from "./Teams";
 import PokeLoader from "./PokeLoader";
+import { useForms } from "@/lib/forms";
 import { useFeedback } from "./Feedback";
 import { useTeams } from "@/lib/teams";
 import { useFavorites } from "@/lib/favorites";
@@ -78,6 +79,7 @@ export default function Dex() {
   const clearFilters = () => { setGen(-1); setType(""); setOnlyFav(false); resetScroll(); };
 
   const current = filtered[sel];
+  const fx = useForms(current?.id);
 
   useEffect(() => {
     if (!current) return;
@@ -173,7 +175,15 @@ export default function Dex() {
   ].filter(Boolean).join(" · ") || "Todos os Pokémon";
 
   const dd = detail && current && detail.id === current.id ? detail : null;
-  const total = dd ? dd.stats.reduce((a, s) => a + s.value, 0) : 0;
+  // forma escolhida (Mega, Gigantamax…) sobrepõe os dados da forma base
+  const v = dd ? fx.variety : null;
+  const shownTypes = v?.types ?? dd?.types;
+  const shownWeight = v?.weight ?? dd?.weight;
+  const shownHeight = v?.height ?? dd?.height;
+  const total = (v?.stats ?? dd?.stats ?? []).reduce((a, s) => a + s.value, 0);
+  const vArt = v ? (v.sprites.find((s) => s.key === "artwork") ?? v.sprites.find((s) => s.key === "home") ?? v.sprites[0]) : null;
+  const artSrc = vArt?.front ?? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${current?.id}.png`;
+  const artPix = !!vArt && !["artwork", "home", "dw"].includes(vArt.key);
   const evoIds = dd ? Array.from(new Map(dd.evolutions.flat().map((e) => [e.id, e])).values()) : [];
 
   return (
@@ -210,34 +220,41 @@ export default function Dex() {
             {!dd && <div className="veil"><PokeLoader size={76} label="Consultando o caderno…" /></div>}
             <div className="banner">
               <h2 className="ribbon name"><small>Nº {pad(current.id)}</small>{dd?.name ?? displayName(current.name)}</h2>
-              <p className="ribbon genus">{dd?.genus ?? "…"}</p>
               <div className="types">
-                {dd?.types.map((t) => <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t] ?? t}</span>)}
+                {shownTypes?.map((t) => <span key={t} className={`type t-${t}`}>{TYPE_LABEL[t] ?? t}</span>)}
               </div>
             </div>
 
             <div className="info-body">
-              <figure className="frame">
-                <div className="frame-img">
-                  <motion.img
-                    alt={displayName(current.name)}
-                    src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${current.id}.png`}
-                    initial={{ scale: 0.88, rotate: -2 }} animate={{ scale: 1, rotate: 0 }}
-                    transition={{ type: "spring", stiffness: 160, damping: 14 }}
-                  />
-                </div>
-                <figcaption>Forma base</figcaption>
-              </figure>
-
+              <div className="frame-col">
+                <figure className="frame">
+                  <div className="frame-img">
+                    <motion.img
+                      key={artSrc} className={artPix ? "pix" : ""} alt={displayName(current.name)} src={artSrc}
+                      initial={{ scale: 0.88, rotate: -2 }} animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: "spring", stiffness: 160, damping: 14 }}
+                    />
+                  </div>
+                  <figcaption>{v?.label ?? "Forma base"}</figcaption>
+                </figure>
+                {fx.forms.length > 0 && (
+                  <div className="form-chips" aria-label="Formas alternativas">
+                    <button className={`fchip ${!fx.formName ? "on" : ""}`} onClick={() => { sfx.tab(); fx.pick(null); }}>Base</button>
+                    {fx.forms.map((f) => (
+                      <button key={f.name} className={`fchip ${fx.formName === f.name ? "on" : ""}`} onClick={() => { sfx.tab(); fx.pick(f); }}>{f.label}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="side">
                 <div className="measures">
                   <div className="measure" title="Peso">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 20h14l-2-11H7z" /><circle cx="12" cy="6" r="2.5" /></svg>
-                    <span>{dd ? <>{dd.weight.toFixed(1)} <small>kg</small></> : "…"}</span>
+                    <span>{dd && shownWeight != null ? <>{shownWeight.toFixed(1)} <small>kg</small></> : "…"}</span>
                   </div>
                   <div className="measure" title="Altura">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 3v18M7 3l-2 2M7 3l2 2M7 21l-2-2M7 21l2-2M12 6h4M12 11h6M12 16h4" /></svg>
-                    <span>{dd ? <>{dd.height.toFixed(1)} <small>m</small></> : "…"}</span>
+                    <span>{dd && shownHeight != null ? <>{shownHeight.toFixed(1)} <small>m</small></> : "…"}</span>
                   </div>
                   <div className="measure txt" title="Habitat">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" /><circle cx="12" cy="11" r="2" /></svg>
@@ -357,6 +374,7 @@ export default function Dex() {
         {open && detail && current && detail.id === current.id && (
           <Ficha
             key="ficha" detail={detail} onClose={() => { sfx.back(); setOpen(false); }}
+            forms={fx.forms} formName={fx.formName} variety={fx.variety} onPickForm={fx.pick}
             isFav={favs.has(detail.id)} onToggleFav={() => { toggleFav(detail.id); sfx.tab(); toast(favs.has(detail.id) ? `${detail.name} saiu dos favoritos` : `${detail.name} favoritado`); }}
             teamName={teams.active?.name}
             inTeam={!!teams.active?.members.includes(detail.id)}

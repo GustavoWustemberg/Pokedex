@@ -209,6 +209,14 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
 .msg .pokeloader { color: var(--tan); }
 .analysis .pokeloader { justify-items: start; }
 @media (prefers-reduced-motion: reduce) { .pl-spin, .pl-btn { animation-duration: 2.4s !important; } }
+/* ---- cartão: formas (Mega, Gigantamax…) ---- */
+.frame-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+.frame-col .frame { flex: 1; }
+.form-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+.fchip { border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; transition: background .15s, color .15s; }
+.fchip:hover { background: rgba(233,168,37,.3); }
+.fchip.on { background: var(--ink); color: var(--paper); }
+.frame-img img.pix { image-rendering: pixelated; }
 /* ---------- times ---------- */
 .teams { position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%); z-index: 30; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; border-left: 4px solid var(--ember); }
 .teams header { display: flex; justify-content: space-between; align-items: flex-start; padding: var(--s4); border-bottom: 2px solid var(--ink); }
@@ -285,3 +293,7 @@ kbd { font-family: var(--f-ui); border: 1px solid currentColor; border-radius: 4
   .teams { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@media (max-width: 960px) {
+  .frame-col .frame { flex: none; height: 220px; }
+}
